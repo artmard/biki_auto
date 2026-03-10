@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Быки и Коровы - Автономная</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <style>
+        .game-container { max-width: 600px; margin: 0 auto; }
+        .history-table { max-height: 300px; overflow-y: auto; }
+        .bulls { color: green; font-weight: bold; }
+        .cows { color: orange; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container game-container mt-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3 class="text-center">🐂 Быки и Коровы 🐄</h3>
+            </div>
+            <div class="card-body">
+                <!-- Статус игры -->
+                <div class="alert alert-info" id="gameStatus">
+                    Нажми "Новая игра"
+                </div>
+
+                <!-- Управление игрой -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label>Размер числа:</label>
+                        <select id="gameSize" class="form-control">
+                            <option value="3">3 цифры</option>
+                            <option value="4" selected>4 цифры</option>
+                            <option value="5">5 цифр</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="invisible">Кнопка</label>
+                        <button class="btn btn-success form-control" onclick="newGame()">
+                            🆕 Новая игра
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ввод числа -->
+                <div class="row mb-3">
+                    <div class="col-md-8">
+                        <input type="text" id="userGuess" class="form-control" 
+                               placeholder="Введи число" maxlength="5" disabled>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-primary form-control" onclick="makeGuess()" 
+                                id="guessBtn" disabled>
+                            ✅ Проверить
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Таблица истории -->
+                <h4>📊 История:</h4>
+                <div class="history-table">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Число</th>
+                                <th>🐂</th>
+                                <th>🐄</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody">
+                            <tr><td colspan="4" class="text-center">Пока нет ходов</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Кнопка показать ответ -->
+                <button class="btn btn-info mt-2" onclick="showAnswer()" id="showAnswerBtn" disabled>
+                    👁 Показать ответ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== ЛОГИКА ИГРЫ (полностью в браузере) ==========
+        let secretNumber = [];      // Загаданное число
+        let gameActive = false;     // Идет ли игра
+        let currentSize = 4;        // Размер числа
+        let moveCount = 0;          // Счетчик ходов
+
+        // Новая игра
+        function newGame() {
+            currentSize = parseInt(document.getElementById('gameSize').value);
+            
+            // Генерируем случайное число с неповторяющимися цифрами
+            secretNumber = [];
+            let digits = [0,1,2,3,4,5,6,7,8,9];
+            
+            // Перемешиваем и берем первые currentSize цифр
+            for (let i = digits.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [digits[i], digits[j]] = [digits[j], digits[i]];
+            }
+            
+            for (let i = 0; i < currentSize; i++) {
+                secretNumber.push(digits[i]);
+            }
+            
+            console.log('Загадано:', secretNumber); // Для отладки
+            
+            // Активируем игру
+            gameActive = true;
+            moveCount = 0;
+            
+            document.getElementById('userGuess').disabled = false;
+            document.getElementById('guessBtn').disabled = false;
+            document.getElementById('showAnswerBtn').disabled = false;
+            
+            document.getElementById('gameStatus').className = 'alert alert-success';
+            document.getElementById('gameStatus').textContent = 'Игра начата! Загадано ' + currentSize + ' цифр';
+            
+            // Очищаем историю
+            document.getElementById('historyBody').innerHTML = '<tr><td colspan="4" class="text-center">Пока нет ходов</td></tr>';
+        }
+
+        // Проверить число
+        function makeGuess() {
+            if (!gameActive) {
+                alert('Сначала начни игру!');
+                return;
+            }
+            
+            let guess = document.getElementById('userGuess').value;
+            
+            // Проверка длины
+            if (guess.length !== currentSize) {
+                alert('Нужно ввести ' + currentSize + ' цифры!');
+                return;
+            }
+            
+            // Проверка что только цифры
+            if (!/^\d+$/.test(guess)) {
+                alert('Только цифры!');
+                return;
+            }
+            
+            // Проверка на уникальность цифр
+            let guessDigits = guess.split('').map(Number);
+            if (new Set(guessDigits).size !== currentSize) {
+                alert('Цифры не должны повторяться!');
+                return;
+            }
+            
+            // Считаем быков и коров
+            let bulls = 0;
+            let cows = 0;
+            
+            for (let i = 0; i < currentSize; i++) {
+                if (guessDigits[i] === secretNumber[i]) {
+                    bulls++;
+                } else if (secretNumber.includes(guessDigits[i])) {
+                    cows++;
+                }
+            }
+            
+            moveCount++;
+            
+            // Добавляем в историю
+            let historyBody = document.getElementById('historyBody');
+            if (historyBody.innerHTML.includes('Пока нет ходов')) {
+                historyBody.innerHTML = '';
+            }
+            
+            let row = '<tr>' +
+                '<td>' + moveCount + '</td>' +
+                '<td>' + guess + '</td>' +
+                '<td class="bulls">' + bulls + '</td>' +
+                '<td class="cows">' + cows + '</td>' +
+                '</tr>';
+            historyBody.innerHTML += row;
+            
+            // Обновляем статус
+            document.getElementById('gameStatus').textContent = 'Ход ' + moveCount + ': ' + bulls + ' быков, ' + cows + ' коров';
+            
+            // Проверка победы
+            if (bulls === currentSize) {
+                gameActive = false;
+                document.getElementById('userGuess').disabled = true;
+                document.getElementById('guessBtn').disabled = true;
+                document.getElementById('gameStatus').className = 'alert alert-warning';
+                document.getElementById('gameStatus').textContent = '🎉 ПОБЕДА! Число угадано за ' + moveCount + ' ходов!';
+            }
+            
+            document.getElementById('userGuess').value = '';
+        }
+
+        // Показать ответ
+        function showAnswer() {
+            if (!gameActive && secretNumber.length === 0) {
+                alert('Сначала начни игру!');
+                return;
+            }
+            alert('🔍 Загаданное число: ' + secretNumber.join(''));
+        }
+    </script>
+</body>
+</html>
